@@ -2,11 +2,25 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import Icon from "@/components/Icon";
-import CopyButton from "@/components/CopyButton";
-import { vendor, dashboardNav } from "@/lib/dashboard";
+import { dashboardNav } from "@/lib/dashboard";
+import type { Me } from "@/lib/vendor";
+
+/** Chrome data, fetched once in the root layout and passed down. */
+type ShellProps = {
+  /** GET /auth/me */
+  user: Me | null;
+  /** businessName from GET /vendor/overview. */
+  businessName: string | null;
+  children: React.ReactNode;
+};
+
+const initials = (u: Me | null) =>
+  u ? `${u.firstName?.[0] ?? ""}${u.lastName?.[0] ?? ""}`.toUpperCase() : "";
+
+const firstName = (u: Me | null) => u?.firstName?.trim() || u?.email || "—";
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
@@ -33,7 +47,24 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
+function SidebarBody({
+  user,
+  businessName,
+  onNavigate,
+}: Omit<ShellProps, "children"> & { onNavigate?: () => void }) {
+  const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
+
+  // Revokes the refresh token server-side and clears both httpOnly cookies. A
+  // plain link to /login would leave them intact and the proxy would silently
+  // sign the user straight back in.
+  const signOut = async () => {
+    setSigningOut(true);
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+    router.replace("/login");
+    router.refresh();
+  };
+
   return (
     <div className="flex h-full flex-col p-4 text-white">
       <Link href="/" onClick={onNavigate} className="flex items-center gap-2.5 px-1">
@@ -48,12 +79,13 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         </span>
       </Link>
 
-      <div className="mt-5 flex items-center justify-between rounded-2xl bg-white/[0.06] p-4">
-        <div>
-          <p className="text-sm font-bold">{vendor.firstName}</p>
-          <p className="text-xs text-white/55">{vendor.code}</p>
-        </div>
-        <CopyButton value={vendor.code} className="rounded-lg bg-white/10 p-2 text-white" />
+      {/* There is no vendor "code" in the API, so the copy-code chip that used
+          to sit here is gone — the store name is the identity we actually have. */}
+      <div className="mt-5 rounded-2xl bg-white/[0.06] p-4">
+        <p className="truncate text-sm font-bold">{firstName(user)}</p>
+        <p className="truncate text-xs text-white/55">
+          {businessName ?? "No store yet"}
+        </p>
       </div>
 
       <div className="mt-5 flex-1">
@@ -66,29 +98,30 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         className="flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-white/5"
       >
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand text-sm font-bold text-white">
-          {vendor.initials}
+          {initials(user)}
         </span>
-        <span className="flex-1">
-          <span className="block text-sm font-bold">{vendor.firstName}</span>
-          <span className="block text-xs text-white/50">{vendor.code}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-bold">{firstName(user)}</span>
+          <span className="block truncate text-xs text-white/50">{businessName ?? ""}</span>
         </span>
         <Icon name="chevron-right" size={16} className="text-white/40" />
       </Link>
-      <a
-        href="/login"
-        className="mt-2 flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-bold text-red-400 transition-colors hover:bg-white/5"
+      <button
+        onClick={signOut}
+        disabled={signingOut}
+        className="mt-2 flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-bold text-red-400 transition-colors hover:bg-white/5 disabled:opacity-60"
       >
-        <Icon name="logout" size={18} /> Sign out
-      </a>
+        <Icon name="logout" size={18} /> {signingOut ? "Signing out…" : "Sign out"}
+      </button>
     </div>
   );
 }
 
 export default function DashboardShell({
+  user,
+  businessName,
   children,
-}: {
-  children: React.ReactNode;
-}) {
+}: ShellProps) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
@@ -98,14 +131,18 @@ export default function DashboardShell({
   return (
     <div className="min-h-screen bg-paper lg:flex">
       <aside className="sticky top-0 hidden h-screen w-[260px] shrink-0 bg-[#161616] lg:block">
-        <SidebarBody />
+        <SidebarBody user={user} businessName={businessName} />
       </aside>
 
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-ink/50" onClick={() => setOpen(false)} />
           <aside className="absolute left-0 top-0 h-full w-[280px] bg-[#161616] shadow-xl">
-            <SidebarBody onNavigate={() => setOpen(false)} />
+            <SidebarBody
+              user={user}
+              businessName={businessName}
+              onNavigate={() => setOpen(false)}
+            />
           </aside>
         </div>
       )}
@@ -120,22 +157,17 @@ export default function DashboardShell({
             <Icon name="menu" size={22} />
           </button>
           <p className="hidden text-[15px] font-bold lg:block">
-            Hello, <span className="text-brand">{vendor.firstName}</span> 👋
+            Hello, <span className="text-brand">{firstName(user)}</span> 👋
           </p>
+          {/* The notification bell is gone: there is no notifications endpoint. */}
           <div className="ml-auto flex items-center gap-4">
-            <button
-              aria-label="Notifications"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-ink/10 text-ink/60 transition-colors hover:bg-ink/5"
-            >
-              <Icon name="bell" size={18} />
-            </button>
             <Link href="/profile" className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
-                {vendor.initials}
+                {initials(user)}
               </span>
               <span className="hidden sm:block">
-                <span className="block text-sm font-bold leading-tight">{vendor.firstName}</span>
-                <span className="block text-xs text-ink/50">{vendor.code}</span>
+                <span className="block text-sm font-bold leading-tight">{firstName(user)}</span>
+                <span className="block text-xs text-ink/50">{businessName ?? ""}</span>
               </span>
             </Link>
           </div>

@@ -9,11 +9,14 @@ export default function PasswordField({
   value,
   onChange,
   required,
+  name,
 }: {
   placeholder?: string;
   value?: string;
   onChange?: (v: string) => void;
   required?: boolean;
+  /** Set when the field is submitted as part of a Server Action form. */
+  name?: string;
 }) {
   const [show, setShow] = useState(false);
 
@@ -21,6 +24,7 @@ export default function PasswordField({
     <div className="relative">
       <input
         type={show ? "text" : "password"}
+        name={name}
         value={value}
         onChange={onChange ? (e) => onChange(e.target.value) : undefined}
         placeholder={placeholder}

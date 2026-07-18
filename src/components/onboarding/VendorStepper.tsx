@@ -1,13 +1,18 @@
 import Icon from "@/components/Icon";
 
+/**
+ * The vendor application really is this short: create an account, tell us about
+ * the business, wait for a reviewer. Identity documents and payout details are
+ * NOT steps here — `POST /onboarding/vendor` accepts neither, so showing them
+ * as gates in this rail would misrepresent what is required.
+ */
 const STEPS = [
   { label: "Account", icon: "check" },
   { label: "Business", icon: "package" },
-  { label: "Verification", icon: "shield-check" },
-  { label: "Payouts", icon: "wallet" },
+  { label: "Review", icon: "clock" },
 ];
 
-/** Horizontal Account → Business → Verification → Payouts progress. */
+/** Horizontal Account → Business → Review progress. */
 export default function VendorStepper({ current }: { current: number }) {
   return (
     <div className="flex items-start justify-between">
@@ -29,7 +34,6 @@ export default function VendorStepper({ current }: { current: number }) {
               <span
                 aria-hidden
                 className={`mx-1 mt-5 h-0.5 flex-1 rounded-full ${done ? "bg-brand" : "bg-ink/15"}`}
-                style={{ borderTop: done ? "none" : "2px dashed transparent" }}
               />
             )}
           </div>
