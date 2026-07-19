@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import FileUpload, { type UploadedFile } from "@/components/FileUpload";
 import Icon from "@/components/Icon";
 import {
   GatedShell,
@@ -19,6 +21,10 @@ export default function VerificationStep({
   kycStatus: "PENDING" | "APPROVED" | "REJECTED" | null;
   kycReason: string | null;
 }) {
+  // The document uploads through the real /uploads endpoint, but there is
+  // nowhere to *submit* it yet — see the caveat below the widget.
+  const [docs, setDocs] = useState<UploadedFile[]>([]);
+
   return (
     <GatedShell name={firstName}>
       <div className="grid items-start gap-6 lg:grid-cols-[1.6fr_1fr]">
@@ -26,30 +32,43 @@ export default function VerificationStep({
           <div className="flex items-center gap-3">
             <p className="text-lg font-bold">Verify your identity</p>
             <span className="rounded-full bg-cream px-3 py-1 text-xs font-bold text-ink/60">
-              Not available yet
+              Can&apos;t be completed yet
             </span>
           </div>
 
-          {/* No form, no dropzone. There is no file-upload endpoint in the API,
-              and KYC submission requires a saved bank account, which cannot be
-              saved while name-enquiry is unconfigured. A form here would be a
-              form that discards whatever it is given. */}
           <p className="mt-2 text-sm text-ink/55">
-            Identity checks aren&apos;t open on Daniliya yet, so there is nothing
-            for you to upload on this page and we are not collecting documents.
-            Your vendor application does not need them — it is reviewed on your
-            business details alone.
+            You can upload your ID document below. Note that verification as a
+            whole can&apos;t be completed yet: it needs a verified payout account,
+            and bank verification is offline while the name-enquiry provider is
+            being connected. Your vendor application doesn&apos;t depend on this —
+            it&apos;s reviewed on your business details alone.
           </p>
 
+          <div className="mt-5">
+            <p className="text-sm font-bold">Identity document</p>
+            <p className="mt-1 text-xs text-ink/45">
+              A government ID — NIN slip, driver&apos;s licence or voter&apos;s
+              card. Image (JPEG, PNG, WebP) or PDF.
+            </p>
+            <div className="mt-3">
+              <FileUpload
+                purpose="kyc"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                value={docs}
+                onChange={setDocs}
+                hint="Image or PDF · up to 10MB"
+              />
+            </div>
+          </div>
+
           <div className="mt-5 rounded-xl bg-cream p-5 text-sm text-ink/65">
-            <p className="font-bold text-ink">What this will involve later</p>
+            <p className="font-bold text-ink">Why you can&apos;t finish here yet</p>
             <ul className="mt-2 space-y-1.5 text-xs">
-              <li>· A government ID for the business owner.</li>
+              <li>· A payout account we can verify with your bank — currently offline.</li>
               <li>· Your CAC / RC number if you trade as a registered company.</li>
-              <li>· A payout account we can verify with your bank.</li>
             </ul>
             <p className="mt-3 text-xs">
-              We&apos;ll get in touch when it opens. Verification gates payouts,
+              We&apos;ll get in touch when verification opens. It gates payouts,
               not selling.
             </p>
           </div>

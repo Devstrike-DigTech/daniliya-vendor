@@ -14,7 +14,13 @@ function readForm(formData: FormData) {
   const category = String(formData.get("category") ?? "").trim();
   const price = Number(formData.get("price"));
   const stockQuantity = Number(formData.get("stockQuantity"));
-  return { title, description, category, price, stockQuantity };
+  // The image widget is always rendered and pre-filled from the product, so the
+  // set shown is authoritative: send it on every save (empty means "no images").
+  const imageUrls = formData
+    .getAll("imageUrls")
+    .map((v) => String(v).trim())
+    .filter(Boolean);
+  return { title, description, category, price, stockQuantity, imageUrls };
 }
 
 function validate(f: ReturnType<typeof readForm>): string | null {
@@ -50,6 +56,7 @@ export async function createProduct(
         ...(f.category ? { category: f.category } : {}),
         price: f.price,
         stockQuantity: f.stockQuantity,
+        ...(f.imageUrls.length ? { imageUrls: f.imageUrls } : {}),
       }),
     });
   } catch (err) {
@@ -100,6 +107,10 @@ export async function updateProduct(
         ...(f.category ? { category: f.category } : {}),
         price: f.price,
         stockQuantity: f.stockQuantity,
+        // Images ARE returned by the API and pre-fill the widget, so unlike
+        // description this is WYSIWYG: always send the shown set. The API
+        // replaces the whole set; an empty array clears them.
+        imageUrls: f.imageUrls,
       }),
     });
   } catch (err) {

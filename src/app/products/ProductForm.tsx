@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import FileUpload, { type UploadedFile } from "@/components/FileUpload";
 import Icon from "@/components/Icon";
 import {
   PRODUCT_STATUS_STYLE,
@@ -59,6 +60,14 @@ export default function ProductForm({ product }: { product?: VendorProduct }) {
   const [title, setTitle] = useState(product?.title ?? "");
   const [category, setCategory] = useState(product?.category ?? "");
   const [price, setPrice] = useState(product ? String(money(product.price)) : "");
+  // Pre-fill from the product's stored images (URLs only — derive a display name
+  // from each URL's last path segment). This set is sent as `imageUrls` on save.
+  const [images, setImages] = useState<UploadedFile[]>(
+    (product?.imageUrls ?? []).map((url) => ({
+      url,
+      name: decodeURIComponent(url.split("/").pop() ?? "image"),
+    })),
+  );
 
   const canSubmitForReview =
     !edit || product?.status === "DRAFT" || product?.status === "REJECTED";
@@ -199,8 +208,28 @@ export default function ProductForm({ product }: { product?: VendorProduct }) {
             )}
           </div>
 
-          {/* The four photo dropzones are gone. There is no file-upload
-              endpoint anywhere in the API and products carry no imagery. */}
+          <div className={card}>
+            <p className="font-bold">Photos</p>
+            <p className="mt-1 text-xs text-ink/45">
+              Up to 8 images (JPEG, PNG or WebP · max 5MB each). The first one is
+              the storefront thumbnail.
+            </p>
+            <div className="mt-4">
+              <FileUpload
+                purpose="product"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                value={images}
+                onChange={setImages}
+                hint="JPEG, PNG or WebP · up to 5MB"
+              />
+            </div>
+            {/* Carry the uploaded URLs into the server action's FormData. Empty
+                set means "no images", which the action sends as such. */}
+            {images.map((f) => (
+              <input key={f.url} type="hidden" name="imageUrls" value={f.url} />
+            ))}
+          </div>
 
           <div className="flex flex-wrap gap-3">
             <button
@@ -229,9 +258,17 @@ export default function ProductForm({ product }: { product?: VendorProduct }) {
         <div className="flex flex-col gap-6">
           <div className={card}>
             <p className="text-sm text-ink/50">Live preview</p>
-            {/* No image: the storefront renders these without imagery too. */}
             <div className="mt-3 flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl bg-brand/[0.06]">
-              <Icon name="package" size={40} className="text-brand/60" />
+              {images[0] ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={images[0].url}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <Icon name="package" size={40} className="text-brand/60" />
+              )}
             </div>
             <p className="mt-3 text-[17px] font-bold">{title || "Product name"}</p>
             <p className="text-sm text-ink/50">{category || "No category"}</p>

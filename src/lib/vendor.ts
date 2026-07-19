@@ -64,6 +64,8 @@ export type VendorProduct = {
   category: string | null;
   status: ProductStatus;
   rejectedReason: string | null;
+  /** Up to 8 stored image URLs, oldest first. Empty when the product has none. */
+  imageUrls: string[];
 };
 
 export type OrderStatus =

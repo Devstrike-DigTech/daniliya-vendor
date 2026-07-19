@@ -6,17 +6,15 @@ import { requireJoinStep } from "../guard";
 export const metadata: Metadata = { title: "Identity verification" };
 
 /**
- * OPTIONAL, and currently NOT something the portal can actually do.
+ * OPTIONAL. Document upload works (via the real POST /uploads endpoint), but
+ * verification as a whole is still unfinishable platform-wide: the API's KYC
+ * submission requires a saved bankAccountId, and bank accounts cannot be saved
+ * while the name-enquiry provider is unconfigured (see /join/payouts).
  *
- * Identity verification is unfinishable platform-wide: the API's KYC submission
- * requires a saved bankAccountId, and bank accounts cannot be saved while the
- * name-enquiry provider is unconfigured (see /join/payouts). There is also no
- * file-upload endpoint anywhere in the API, so documents have nowhere to go.
- *
- * Rather than present a dropzone that reports success for a file nothing
- * received, this screen states the position plainly and collects nothing. It is
- * not a precondition for applying — `POST /onboarding/vendor` accepts no
- * identity data at all.
+ * So the screen offers a genuine ID-document upload — which honestly surfaces
+ * today's 503 until storage keys land — while stating plainly that verification
+ * can't be completed yet. It is not a precondition for applying:
+ * `POST /onboarding/vendor` accepts no identity data at all.
  */
 export default async function Page() {
   const { status, me } = await requireJoinStep((s) => s.role === "VENDOR");
