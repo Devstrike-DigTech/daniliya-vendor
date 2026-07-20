@@ -60,10 +60,14 @@ export type VendorProduct = {
   title: string;
   slug: string;
   price: string;
+  costPrice: string | null;
   stockQuantity: number;
   category: string | null;
   status: ProductStatus;
   rejectedReason: string | null;
+  affiliateEligible: boolean;
+  influencerEligible: boolean;
+  commissionMode: "INCLUSIVE" | "ADD_ON";
   /** Up to 8 stored image URLs, oldest first. Empty when the product has none. */
   imageUrls: string[];
 };

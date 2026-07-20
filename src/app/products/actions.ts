@@ -14,13 +14,34 @@ function readForm(formData: FormData) {
   const category = String(formData.get("category") ?? "").trim();
   const price = Number(formData.get("price"));
   const stockQuantity = Number(formData.get("stockQuantity"));
+  const costRaw = formData.get("costPrice");
+  const costPrice =
+    costRaw != null && String(costRaw).trim() !== ""
+      ? Number(costRaw)
+      : undefined;
+  // Checkboxes: present ("on") means eligible, absent means opted out.
+  const affiliateEligible = formData.get("affiliateEligible") === "on";
+  const influencerEligible = formData.get("influencerEligible") === "on";
+  const commissionMode =
+    formData.get("commissionMode") === "ADD_ON" ? "ADD_ON" : "INCLUSIVE";
   // The image widget is always rendered and pre-filled from the product, so the
   // set shown is authoritative: send it on every save (empty means "no images").
   const imageUrls = formData
     .getAll("imageUrls")
     .map((v) => String(v).trim())
     .filter(Boolean);
-  return { title, description, category, price, stockQuantity, imageUrls };
+  return {
+    title,
+    description,
+    category,
+    price,
+    stockQuantity,
+    costPrice,
+    affiliateEligible,
+    influencerEligible,
+    commissionMode,
+    imageUrls,
+  };
 }
 
 function validate(f: ReturnType<typeof readForm>): string | null {
@@ -56,6 +77,10 @@ export async function createProduct(
         ...(f.category ? { category: f.category } : {}),
         price: f.price,
         stockQuantity: f.stockQuantity,
+        ...(f.costPrice !== undefined ? { costPrice: f.costPrice } : {}),
+        affiliateEligible: f.affiliateEligible,
+        influencerEligible: f.influencerEligible,
+        commissionMode: f.commissionMode,
         ...(f.imageUrls.length ? { imageUrls: f.imageUrls } : {}),
       }),
     });
@@ -107,6 +132,10 @@ export async function updateProduct(
         ...(f.category ? { category: f.category } : {}),
         price: f.price,
         stockQuantity: f.stockQuantity,
+        ...(f.costPrice !== undefined ? { costPrice: f.costPrice } : {}),
+        affiliateEligible: f.affiliateEligible,
+        influencerEligible: f.influencerEligible,
+        commissionMode: f.commissionMode,
         // Images ARE returned by the API and pre-fill the widget, so unlike
         // description this is WYSIWYG: always send the shown set. The API
         // replaces the whole set; an empty array clears them.

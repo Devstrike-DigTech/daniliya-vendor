@@ -157,8 +157,6 @@ export default function ProductForm({ product }: { product?: VendorProduct }) {
 
           <div className={card}>
             <p className="font-bold">Pricing &amp; inventory</p>
-            {/* Cost price, minimum stock level and the margin readout are gone:
-                the API stores neither a cost nor a stock threshold. */}
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div>
                 <label className={label} htmlFor="price">
@@ -176,6 +174,19 @@ export default function ProductForm({ product }: { product?: VendorProduct }) {
                 />
               </div>
               <div>
+                <label className={label} htmlFor="costPrice">
+                  Your cost price (₦)
+                </label>
+                <input
+                  id="costPrice"
+                  name="costPrice"
+                  inputMode="numeric"
+                  defaultValue={product?.costPrice ? String(Number(product.costPrice)) : ""}
+                  placeholder="Optional"
+                  className={input}
+                />
+              </div>
+              <div>
                 <label className={label} htmlFor="stockQuantity">
                   {edit ? "Stock on hand" : "Initial stock"}
                 </label>
@@ -189,6 +200,59 @@ export default function ProductForm({ product }: { product?: VendorProduct }) {
                   className={input}
                 />
               </div>
+            </div>
+            <p className="mt-2 text-xs text-ink/50">
+              Your cost price is what you pay for the item — it stays private and
+              is used to work out your profit.
+            </p>
+          </div>
+
+          <div className={card}>
+            <p className="font-bold">Promotion &amp; commissions</p>
+            <div className="mt-4 space-y-3">
+              <label className="flex items-start justify-between gap-4 rounded-xl border border-ink/10 p-4">
+                <span className="min-w-0">
+                  <span className="block text-sm font-bold">Allow affiliates to promote this</span>
+                  <span className="mt-0.5 block text-xs text-ink/55">Affiliates earn a referral commission on sales.</span>
+                </span>
+                <input type="checkbox" name="affiliateEligible" defaultChecked={product?.affiliateEligible ?? true} className="peer sr-only" />
+                <span className="relative mt-0.5 h-6 w-11 shrink-0 rounded-full bg-ink/20 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-brand peer-checked:after:translate-x-5" />
+              </label>
+              <label className="flex items-start justify-between gap-4 rounded-xl border border-ink/10 p-4">
+                <span className="min-w-0">
+                  <span className="block text-sm font-bold">Allow influencers to feature this</span>
+                  <span className="mt-0.5 block text-xs text-ink/55">Creators can promote it in campaigns for commission.</span>
+                </span>
+                <input type="checkbox" name="influencerEligible" defaultChecked={product?.influencerEligible ?? true} className="peer sr-only" />
+                <span className="relative mt-0.5 h-6 w-11 shrink-0 rounded-full bg-ink/20 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-brand peer-checked:after:translate-x-5" />
+              </label>
+            </div>
+
+            <p className={`${label} mt-5`}>How is commission applied?</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {(
+                [
+                  ["INCLUSIVE", "Taken from the price", "Commission comes out of your sale price."],
+                  ["ADD_ON", "Added on top", "Commission is added, so the customer covers it."],
+                ] as const
+              ).map(([val, title, desc]) => (
+                <label
+                  key={val}
+                  className="cursor-pointer rounded-xl border border-ink/15 p-4 transition-colors has-[:checked]:border-brand has-[:checked]:bg-brand/5"
+                >
+                  <span className="flex items-center gap-2 text-sm font-bold">
+                    <input
+                      type="radio"
+                      name="commissionMode"
+                      value={val}
+                      defaultChecked={(product?.commissionMode ?? "INCLUSIVE") === val}
+                      className="accent-brand"
+                    />
+                    {title}
+                  </span>
+                  <span className="mt-1 block pl-6 text-xs text-ink/55">{desc}</span>
+                </label>
+              ))}
             </div>
           </div>
 

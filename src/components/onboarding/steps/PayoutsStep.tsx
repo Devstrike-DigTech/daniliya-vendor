@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import Icon from "@/components/Icon";
+import BankAccountFields from "@/components/onboarding/BankAccountFields";
 import {
   GatedShell,
   OnboardingAside,
@@ -11,10 +12,6 @@ import {
 import { addBankAccount } from "@/app/join/actions";
 import { IDLE } from "@/app/join/action-state";
 import type { Bank, SavedAccount } from "@/app/join/payouts/page";
-
-const label = "mb-1.5 block text-sm font-bold";
-const input =
-  "w-full rounded-xl border border-ink/15 bg-white px-4 py-3 text-sm outline-none transition-colors placeholder:text-ink/35 focus:border-brand";
 
 export default function PayoutsStep({
   profile,
@@ -31,10 +28,6 @@ export default function PayoutsStep({
   banksUnavailable: boolean;
 }) {
   const [state, formAction, pending] = useActionState(addBankAccount, IDLE);
-  const [account, setAccount] = useState("");
-  // Controlled so the choice survives the server action's re-render — an
-  // uncontrolled <select> snaps back to the placeholder after a failed save.
-  const [bankCode, setBankCode] = useState("");
 
   // GET /banks ships a handful of duplicate sort codes (Zenith Bank twice,
   // BANKIT under two names, …). Two <option>s with the same key is a React
@@ -85,56 +78,7 @@ export default function PayoutsStep({
           )}
 
           <form action={formAction} className="mt-5">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className={label} htmlFor="bankCode">
-                  Bank <span className="text-red-500">*</span>
-                </label>
-                <select
-                  id="bankCode"
-                  name="bankCode"
-                  value={bankCode}
-                  onChange={(e) => setBankCode(e.target.value)}
-                  className={input}
-                  disabled={banksUnavailable}
-                  required
-                >
-                  <option value="" disabled>
-                    {banksUnavailable ? "Bank list unavailable" : "Select your bank"}
-                  </option>
-                  {uniqueBanks.map((b) => (
-                    <option key={b.code} value={b.code}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className={label} htmlFor="accountNumber">
-                  Account number <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id="accountNumber"
-                  name="accountNumber"
-                  value={account}
-                  onChange={(e) =>
-                    setAccount(e.target.value.replace(/\D/g, "").slice(0, 10))
-                  }
-                  inputMode="numeric"
-                  placeholder="10-digit account number"
-                  className={input}
-                  required
-                />
-              </div>
-            </div>
-
-            {/* There is deliberately NO account-name box here. The API resolves
-                the name itself through a bank name-enquiry provider; showing a
-                name before it has done so would mean inventing one. */}
-            <p className="mt-3 text-xs text-ink/45">
-              We confirm the account name with your bank when you save — we never
-              ask you to type it.
-            </p>
+            <BankAccountFields banks={uniqueBanks} banksError={banksUnavailable} />
 
             {state.error && (
               <p
