@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import Icon from "@/components/Icon";
+import DatePicker from "@/components/DatePicker";
 import {
   ORDER_STATUS_STYLE,
   canShip,
@@ -145,12 +146,13 @@ function DespatchForm({ order }: { order: VendorOrderDetail }) {
               <label className={label} htmlFor="estimatedDelivery">
                 Estimated delivery
               </label>
-              <input
+              <DatePicker
                 id="estimatedDelivery"
                 name="estimatedDelivery"
-                type="date"
                 defaultValue={estimated}
                 className={input}
+                disablePast
+                placeholder="Select a date"
               />
             </div>
           </div>
