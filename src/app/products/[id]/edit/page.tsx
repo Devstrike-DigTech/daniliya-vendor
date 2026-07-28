@@ -15,8 +15,11 @@ export default async function EditProductPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const products = await apiFetchSafe<VendorProduct[]>("/vendor/products");
+  const [products, categories] = await Promise.all([
+    apiFetchSafe<VendorProduct[]>("/vendor/products"),
+    apiFetchSafe<string[]>("/products/categories"),
+  ]);
   const product = products?.find((p) => p.id === id);
   if (!product) notFound();
-  return <ProductForm product={product} />;
+  return <ProductForm product={product} categories={categories ?? []} />;
 }

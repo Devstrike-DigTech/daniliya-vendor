@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import FileUpload, { type UploadedFile } from "@/components/FileUpload";
 import Icon from "@/components/Icon";
+import CategoryCombobox from "@/components/CategoryCombobox";
 import {
   PRODUCT_STATUS_STYLE,
   humanise,
@@ -48,7 +49,13 @@ function DeleteButton({ id, status }: { id: string; status: string }) {
   );
 }
 
-export default function ProductForm({ product }: { product?: VendorProduct }) {
+export default function ProductForm({
+  product,
+  categories = [],
+}: {
+  product?: VendorProduct;
+  categories?: string[];
+}) {
   const edit = Boolean(product);
 
   const [state, action, pending] = useActionState<ProductFormState, FormData>(
@@ -141,16 +148,15 @@ export default function ProductForm({ product }: { product?: VendorProduct }) {
               <label className={label} htmlFor="category">
                 Category
               </label>
-              <input
+              <CategoryCombobox
                 id="category"
                 name="category"
                 value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                placeholder="e.g. Home"
-                className={input}
+                onChange={setCategory}
+                categories={categories}
               />
               <p className="mt-1.5 text-xs text-ink/45">
-                Free text — shoppers browse the storefront by this label.
+                Pick an existing category or type a new one — shoppers browse the storefront by this label.
               </p>
             </div>
           </div>
