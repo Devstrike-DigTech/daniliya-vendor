@@ -12,12 +12,13 @@ import ProfileTabs from "./ProfileTabs";
 export const metadata: Metadata = { title: "Profile & KYC" };
 
 export default async function ProfilePage() {
-  const [me, overview, status, kyc, banks] = await Promise.all([
+  const [me, overview, status, kyc, banks, bankList] = await Promise.all([
     apiFetchSafe<Me>("/auth/me"),
     apiFetchSafe<Overview>("/vendor/overview"),
     apiFetchSafe<OnboardingStatus>("/onboarding/status"),
     apiFetchSafe<KycMe>("/kyc/me"),
     apiFetchSafe<BankAccount[]>("/me/bank-accounts"),
+    apiFetchSafe<{ name: string; code: string }[]>("/banks"),
   ]);
 
   return (
@@ -27,6 +28,7 @@ export default async function ProfilePage() {
       status={status}
       kyc={kyc}
       banks={banks ?? []}
+      bankList={bankList ?? []}
     />
   );
 }

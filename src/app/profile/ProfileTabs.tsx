@@ -13,7 +13,9 @@ import {
   type OnboardingStatus,
   type Overview,
 } from "@/lib/vendor";
+import type { Bank } from "@/components/onboarding/BankAccountFields";
 import { changePassword, type PasswordState } from "./actions";
+import KycModal from "./KycModal";
 
 const TABS = ["Business & KYC", "Security"] as const;
 const label = "mb-1.5 block text-sm font-bold";
@@ -38,16 +40,19 @@ export default function ProfileTabs({
   status,
   kyc,
   banks,
+  bankList,
 }: {
   me: Me | null;
   overview: Overview | null;
   status: OnboardingStatus | null;
   kyc: KycMe | null;
   banks: BankAccount[];
+  bankList: Bank[];
 }) {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Business & KYC");
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
+  const [kycModal, setKycModal] = useState<{ needsKyc: boolean } | null>(null);
   const [state, action, pending] = useActionState<PasswordState, FormData>(
     changePassword,
     null,
@@ -124,11 +129,14 @@ export default function ProfileTabs({
             {status?.kycReason && (
               <p className="mt-1 text-sm text-red-600">{status.kycReason}</p>
             )}
-            <p className="mt-2 text-xs text-ink/50">
-              KYC can&apos;t be completed at the moment: it requires a verified bank
-              account, and adding one returns a 503 platform-wide because no bank
-              name-enquiry provider is configured.
-            </p>
+            {!kyc?.submitted && (
+              <button
+                onClick={() => setKycModal({ needsKyc: true })}
+                className="mt-3 inline-block rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-90"
+              >
+                Complete verification
+              </button>
+            )}
           </div>
 
           <p className="mt-6 font-bold">Bank account</p>
@@ -146,7 +154,21 @@ export default function ProfileTabs({
               ))}
             </div>
           )}
+          <button
+            onClick={() => setKycModal({ needsKyc: !kyc?.submitted })}
+            className="mt-4 inline-block rounded-xl bg-brand px-6 py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-90"
+          >
+            {banks.length > 0 ? "Add another account" : "Add bank account"}
+          </button>
         </div>
+      )}
+
+      {kycModal && (
+        <KycModal
+          bankList={bankList}
+          needsKyc={kycModal.needsKyc}
+          onClose={() => setKycModal(null)}
+        />
       )}
 
       {tab === "Security" && (
