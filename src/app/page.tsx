@@ -1,81 +1,109 @@
 import Link from "next/link";
 import Icon from "@/components/Icon";
-import { Card, StatCard } from "@/components/widgets";
+import { Card } from "@/components/widgets";
 import { apiFetchSafe } from "@/lib/api";
 import {
-  ORDER_STATUS_STYLE,
-  humanise,
   money,
   naira,
   shortDate,
-  takeRatePct,
   type Me,
   type Overview,
   type VendorOrder,
+  type VendorProduct,
   type VendorReview,
 } from "@/lib/vendor";
+import RecentOrders from "./RecentOrders";
 
 function Stars({ n }: { n: number }) {
   return (
     <span className="inline-flex text-brand">
       {Array.from({ length: 5 }).map((_, i) => (
-        <Icon key={i} name="star" size={13} className={i < n ? "text-brand" : "text-ink/20"} />
+        <Icon key={i} name="star" size={14} className={i < n ? "text-brand" : "text-ink/20"} />
       ))}
     </span>
   );
 }
 
+/** KPI card matching the design: icon tile + delta top-right, value, label. */
+function Kpi({
+  icon,
+  value,
+  label,
+  delta,
+  up,
+  note,
+}: {
+  icon: string;
+  value: string;
+  label: string;
+  delta?: string;
+  up?: boolean;
+  note?: string;
+}) {
+  return (
+    <Card>
+      <div className="flex items-start justify-between">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/15 text-brand">
+          <Icon name={icon} size={19} />
+        </span>
+        {delta ? (
+          <span className={`text-sm font-bold ${up ? "text-green-600" : "text-red-500"}`}>{delta}</span>
+        ) : note ? (
+          <span className="text-sm font-bold text-ink/45">{note}</span>
+        ) : null}
+      </div>
+      <p className="mt-4 text-[26px] font-bold leading-none">{value}</p>
+      <p className="mt-2 text-sm text-ink/55">{label}</p>
+    </Card>
+  );
+}
+
+const fmtDelta = (pct: number) => `${pct >= 0 ? "+" : ""}${pct}%`;
+
 export default async function OverviewPage() {
-  const [me, overview, orders, reviews] = await Promise.all([
+  const [me, overview, orders, reviews, products] = await Promise.all([
     apiFetchSafe<Me>("/auth/me"),
     apiFetchSafe<Overview>("/vendor/overview"),
     apiFetchSafe<VendorOrder[]>("/vendor/orders"),
     apiFetchSafe<VendorReview[]>("/vendor/reviews"),
+    apiFetchSafe<VendorProduct[]>("/vendor/products"),
   ]);
 
   const orderList = orders ?? [];
   const reviewList = reviews ?? [];
-
-  // Alerts are derived from the counts the API actually returns. There is no
-  // stock threshold in the API, so the "low in stock" alert is gone.
-  const alerts = [
-    overview?.orders.awaitingDespatch
-      ? {
-          text: `${overview.orders.awaitingDespatch} order${
-            overview.orders.awaitingDespatch === 1 ? "" : "s"
-          } awaiting despatch`,
-          tone: "border-blue-200 bg-blue-50 text-blue-700",
-          href: "/orders",
-        }
-      : null,
-    overview?.products.rejected
-      ? {
-          text: `${overview.products.rejected} product${
-            overview.products.rejected === 1 ? "" : "s"
-          } rejected`,
-          tone: "border-red-200 bg-red-50 text-red-600",
-          href: "/products",
-        }
-      : null,
-    overview?.products.pendingReview
-      ? {
-          text: `${overview.products.pendingReview} awaiting admin review`,
-          tone: "border-amber-200 bg-amber-50 text-amber-700",
-          href: "/products",
-        }
-      : null,
-    overview?.products.draft
-      ? {
-          text: `${overview.products.draft} draft${
-            overview.products.draft === 1 ? "" : "s"
-          } not yet submitted`,
-          tone: "border-amber-200 bg-amber-50 text-amber-700",
-          href: "/products",
-        }
-      : null,
-  ].filter(Boolean) as { text: string; tone: string; href: string }[];
-
+  const productList = products ?? [];
   const rating = overview?.rating.average;
+
+  // Stock alerts are computed from the real catalogue (the API has no threshold,
+  // so "low" = 1–5 units left). Every alert here reflects actual data.
+  const outOfStock = productList.filter((p) => p.status === "ACTIVE" && p.stockQuantity === 0).length;
+  const lowStock = productList.filter((p) => p.status === "ACTIVE" && p.stockQuantity > 0 && p.stockQuantity <= 5).length;
+  const toConfirm = overview?.orders.awaitingDespatch ?? 0;
+
+  const alerts = [
+    toConfirm > 0 && {
+      text: `${toConfirm} order${toConfirm === 1 ? "" : "s"} to fulfil`,
+      tone: "border-blue-200 text-blue-700",
+      icon: "alert",
+      href: "/orders",
+    },
+    lowStock > 0 && {
+      text: `${lowStock} product${lowStock === 1 ? "" : "s"} low in stock`,
+      tone: "border-amber-200 text-amber-700",
+      icon: "alert",
+      href: "/products",
+    },
+    outOfStock > 0 && {
+      text: `${outOfStock} product${outOfStock === 1 ? "" : "s"} out of stock`,
+      tone: "border-red-200 text-red-600",
+      icon: "alert",
+      href: "/products",
+    },
+  ].filter(Boolean) as { text: string; tone: string; icon: string; href: string }[];
+
+  const week = overview?.weeklyRevenue ?? [];
+  const peak = Math.max(1, ...week.map((d) => money(d.amount)));
+  const topSellers = overview?.topSellers ?? [];
 
   return (
     <>
@@ -84,11 +112,7 @@ export default async function OverviewPage() {
           <h1 className="text-2xl font-bold sm:text-[28px]">
             Welcome back{me?.firstName ? `, ${me.firstName}` : ""}
           </h1>
-          <p className="mt-1 text-sm text-ink/55">
-            {overview?.businessName
-              ? `${overview.businessName} · ${takeRatePct(overview.takeRateBps)}% platform commission`
-              : "Here's what's happening in your store today."}
-          </p>
+          <p className="mt-1 text-sm text-ink/55">Here&apos;s what&apos;s happening in your store today.</p>
         </div>
         <Link
           href="/products/new"
@@ -98,37 +122,32 @@ export default async function OverviewPage() {
         </Link>
       </div>
 
-      {/* KPI cards. The API exposes lifetime totals only — there is no
-          time-series endpoint, so the "7-day" framing and the % deltas that
-          used to sit here are gone. */}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Gross sales"
-          value={naira(money(overview?.sales.gross))}
-          sub={`${overview?.sales.unitsOrdered ?? 0} units ordered · your lines only`}
+        <Kpi
           icon="trending-up"
+          value={naira(money(overview?.revenue7.amount))}
+          label="7-day revenue"
+          delta={overview ? fmtDelta(overview.revenue7.deltaPct) : undefined}
+          up={(overview?.revenue7.deltaPct ?? 0) >= 0}
         />
-        <StatCard
-          label="Pending earnings"
-          value={naira(money(overview?.earnings.pending))}
-          sub={`Net of the ${takeRatePct(overview?.takeRateBps)}% platform fee`}
+        <Kpi
+          icon="package"
+          value={String(overview?.orders7.count ?? 0)}
+          label="7-day orders"
+          delta={overview ? fmtDelta(overview.orders7.deltaPct) : undefined}
+          up={(overview?.orders7.deltaPct ?? 0) >= 0}
+        />
+        <Kpi
           icon="wallet"
+          value={naira(money(overview?.pendingPayout))}
+          label="Pending payout"
+          note="Mondays"
         />
-        <StatCard
-          label="Awaiting despatch"
-          value={String(overview?.orders.awaitingDespatch ?? 0)}
-          sub="Orders paid and ready to ship"
-          icon="truck"
-        />
-        <StatCard
-          label="Store rating"
-          value={rating == null ? "No reviews yet" : Number(rating).toFixed(1)}
-          sub={
-            overview?.rating.count
-              ? `${overview.rating.count} review${overview.rating.count === 1 ? "" : "s"}`
-              : undefined
-          }
+        <Kpi
           icon="star"
+          value={rating == null ? "—" : Number(rating).toFixed(1)}
+          label="Store rating"
+          note={overview?.rating.count ? `${overview.rating.count} review${overview.rating.count === 1 ? "" : "s"}` : "No reviews"}
         />
       </div>
 
@@ -138,10 +157,10 @@ export default async function OverviewPage() {
             <Link
               key={a.text}
               href={a.href}
-              className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-sm font-bold transition-opacity hover:opacity-90 ${a.tone}`}
+              className={`flex items-center justify-between gap-3 rounded-2xl border bg-white px-4 py-3.5 text-sm font-bold transition-colors hover:bg-ink/[0.02] ${a.tone}`}
             >
               <span className="flex items-center gap-2.5">
-                <Icon name="alert" size={16} /> {a.text}
+                <Icon name={a.icon} size={16} /> {a.text}
               </span>
               <Icon name="chevron-right" size={16} />
             </Link>
@@ -149,129 +168,95 @@ export default async function OverviewPage() {
         </div>
       )}
 
-      {/* The weekly revenue bar chart that used to live here has been removed:
-          the API has no sales time-series to draw it from. Catalogue counts
-          and earnings are what it does return. */}
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+        {/* This week's revenue — real daily net revenue, oldest → newest. */}
+        <Card>
+          <p className="font-bold">This week&apos;s revenue</p>
+          <p className="text-sm text-ink/50">Net revenue after fees, last 7 days</p>
+          <div className="mt-6 flex h-56 items-stretch gap-3">
+            {week.map((d, i) => {
+              const val = money(d.amount);
+              const h = Math.round((val / peak) * 100);
+              return (
+                <div key={i} className="flex flex-1 flex-col items-center justify-end gap-2">
+                  <div className="flex w-full flex-1 items-end">
+                    <div
+                      className="w-full rounded-t-lg bg-brand transition-all"
+                      style={{ height: `${val > 0 ? Math.max(h, 3) : 0}%` }}
+                      title={naira(val)}
+                    />
+                  </div>
+                  <span className="text-xs text-ink/50">{d.label}</span>
+                </div>
+              );
+            })}
+            {week.length === 0 && (
+              <p className="m-auto text-sm text-ink/45">No revenue data yet.</p>
+            )}
+          </div>
+        </Card>
+
+        {/* Top sellers (30d). */}
         <Card>
           <div className="flex items-center justify-between">
-            <p className="font-bold">Catalogue</p>
-            <Link href="/products" className="text-sm font-bold text-brand hover:underline">
-              Manage →
-            </Link>
+            <p className="font-bold">Top sellers <span className="text-ink/45">(30d)</span></p>
+            <Link href="/products" className="text-sm font-bold text-brand hover:underline">All →</Link>
           </div>
-          <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {(
-              [
-                ["Active", overview?.products.active ?? 0],
-                ["Drafts", overview?.products.draft ?? 0],
-                ["In review", overview?.products.pendingReview ?? 0],
-                ["Rejected", overview?.products.rejected ?? 0],
-              ] as const
-            ).map(([label, value]) => (
-              <div key={label} className="rounded-xl border border-ink/10 p-4">
-                <p className="text-[26px] font-bold leading-none">{value}</p>
-                <p className="mt-2 text-xs text-ink/50">{label}</p>
+          <div className="mt-5 space-y-4">
+            {topSellers.map((t) => (
+              <div key={t.title} className="flex items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-ink/5">
+                  {t.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={t.image} alt={t.title} className="h-full w-full object-cover" />
+                  ) : (
+                    <Icon name="package" size={18} className="text-ink/30" />
+                  )}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold">{t.title}</p>
+                  <p className="text-xs text-ink/50">
+                    {t.units} sold · {naira(money(t.price))}
+                  </p>
+                </div>
+              </div>
+            ))}
+            {topSellers.length === 0 && (
+              <p className="py-6 text-center text-sm text-ink/45">No sales in the last 30 days.</p>
+            )}
+          </div>
+        </Card>
+      </div>
+
+      <div className="mt-6">
+        <RecentOrders orders={orderList} />
+      </div>
+
+      <Card className="mt-6">
+        <div className="flex items-center justify-between">
+          <p className="font-bold">Latest reviews</p>
+          <Link href="/reviews" className="text-sm font-bold text-brand hover:underline">View all →</Link>
+        </div>
+        {reviewList.length === 0 ? (
+          <p className="mt-6 text-sm text-ink/50">
+            No reviews yet. They appear here once shoppers start rating your products.
+          </p>
+        ) : (
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            {reviewList.slice(0, 2).map((r) => (
+              <div key={r.id} className="rounded-xl border border-ink/10 p-4">
+                <div className="flex items-center justify-between">
+                  <Stars n={r.rating} />
+                  <span className="text-xs text-ink/45">{shortDate(r.createdAt)}</span>
+                </div>
+                {r.product && <p className="mt-2 text-sm font-bold">{r.product.title}</p>}
+                {r.body && <p className="mt-1 text-sm text-ink/60">&ldquo;{r.body}&rdquo;</p>}
+                <p className="mt-2 text-xs font-bold text-ink/55">{r.authorName ?? "Anonymous"}</p>
               </div>
             ))}
           </div>
-          <p className="mt-4 text-xs text-ink/50">
-            {overview?.products.total ?? 0} product
-            {(overview?.products.total ?? 0) === 1 ? "" : "s"} in total. New listings go to
-            an admin for approval before they appear on the storefront.
-          </p>
-        </Card>
-
-        <Card className="flex flex-col justify-center">
-          <p className="text-sm text-ink/55">Earnings disbursed</p>
-          <p className="mt-1 text-[34px] font-bold leading-none">
-            {naira(money(overview?.earnings.disbursed))}
-          </p>
-          <p className="mt-3 text-sm text-ink/55">
-            Wallet balance {naira(money(overview?.walletBalance))}
-          </p>
-          <Link href="/payouts" className="mt-4 text-sm font-bold text-brand hover:underline">
-            View payouts →
-          </Link>
-        </Card>
-      </div>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
-        <Card>
-          <div className="flex items-center justify-between">
-            <p className="font-bold">Recent orders</p>
-            <Link href="/orders" className="text-sm font-bold text-brand hover:underline">
-              View all →
-            </Link>
-          </div>
-          {orderList.length === 0 ? (
-            <p className="mt-6 text-sm text-ink/50">No paid orders yet.</p>
-          ) : (
-            <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[520px] text-sm">
-                <thead>
-                  <tr className="text-left text-xs uppercase tracking-wide text-ink/45">
-                    <th className="pb-3 font-bold">Order</th>
-                    <th className="pb-3 font-bold">Customer</th>
-                    <th className="pb-3 font-bold">Your lines</th>
-                    <th className="pb-3 font-bold">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-ink/5">
-                  {orderList.slice(0, 4).map((o) => (
-                    <tr key={o.ref}>
-                      <td className="py-3.5 font-bold">
-                        <Link href={`/orders/${o.ref}`} className="hover:underline">
-                          {o.ref}
-                        </Link>
-                      </td>
-                      <td className="py-3.5 text-ink/60">{o.customerName ?? "—"}</td>
-                      <td className="py-3.5 font-bold">{naira(money(o.vendorSubtotal))}</td>
-                      <td className="py-3.5">
-                        <span
-                          className={`rounded-full px-2.5 py-1 text-xs font-bold ${ORDER_STATUS_STYLE[o.status]}`}
-                        >
-                          {humanise(o.status)}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
-
-        <Card>
-          <div className="flex items-center justify-between">
-            <p className="font-bold">Latest reviews</p>
-            <Link href="/reviews" className="text-sm font-bold text-brand hover:underline">
-              View all →
-            </Link>
-          </div>
-          {reviewList.length === 0 ? (
-            <p className="mt-6 text-sm text-ink/50">
-              No reviews yet. They appear here once shoppers start rating your products.
-            </p>
-          ) : (
-            <div className="mt-4 space-y-4">
-              {reviewList.slice(0, 2).map((r) => (
-                <div key={r.id} className="rounded-xl border border-ink/10 p-4">
-                  <div className="flex items-center justify-between">
-                    <Stars n={r.rating} />
-                    <span className="text-xs text-ink/45">{shortDate(r.createdAt)}</span>
-                  </div>
-                  {r.body && <p className="mt-2 text-sm text-ink/70">&ldquo;{r.body}&rdquo;</p>}
-                  <p className="mt-2 text-xs font-bold text-ink/60">
-                    {r.authorName ?? "Anonymous"}
-                    {r.product ? ` · ${r.product.title}` : ""}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-      </div>
+        )}
+      </Card>
     </>
   );
 }

@@ -36,6 +36,16 @@ export type Overview = {
   /** `average` is null until the first review lands — never render "0.0". */
   rating: { average: string | number | null; count: number };
   walletBalance: string;
+  /** Net revenue after fees, last 7 days + % change vs the prior 7. */
+  revenue7: { amount: string; deltaPct: number };
+  /** Orders in the last 7 days + % change vs the prior 7. */
+  orders7: { count: number; deltaPct: number };
+  /** Confirmed-but-undisbursed earnings — the next payout. */
+  pendingPayout: string;
+  /** Net revenue per day for the last 7 days, oldest → newest (chart). */
+  weeklyRevenue: { label: string; amount: string }[];
+  /** Best-selling products by units over the last 30 days. */
+  topSellers: { title: string; image: string | null; price: string; units: number }[];
 };
 
 /**
@@ -89,9 +99,13 @@ export type Shipment = {
 };
 
 /** GET /vendor/orders — PENDING orders are excluded (payment hasn't cleared). */
+export type OrderChannel = "WEB" | "AFFILIATE" | "INFLUENCER";
+
 export type VendorOrder = {
   ref: string;
   status: OrderStatus;
+  /** How the sale was attributed. */
+  channel: OrderChannel;
   fulfilmentMode: string;
   placedAt: string;
   confirmedAt: string | null;
