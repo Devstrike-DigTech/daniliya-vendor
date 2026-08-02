@@ -80,6 +80,10 @@ export type VendorProduct = {
   commissionMode: "INCLUSIVE" | "ADD_ON";
   /** Up to 8 stored image URLs, oldest first. Empty when the product has none. */
   imageUrls: string[];
+  /** Units sold across standing orders (list endpoint only). */
+  unitsSold: number;
+  /** Published-review rating (list endpoint only); average null until first review. */
+  rating: { average: string | number | null; count: number };
 };
 
 export type OrderStatus =

@@ -95,7 +95,7 @@ export default function ProductForm({
           <p className="mt-1 text-sm text-ink/55">
             {edit
               ? "Update this listing on your Daniliya storefront."
-              : "Create a listing. It saves as a draft — an admin approves it before it goes live."}
+              : "Create a new listing for your Daniliya storefront."}
           </p>
         </div>
         {product && (
@@ -267,7 +267,7 @@ export default function ProductForm({
             <textarea
               name="description"
               defaultValue=""
-              placeholder="Describe your product for shoppers"
+              placeholder="What is it, what is it for, why should shoppers pick it?"
               className={`${input} mt-4 min-h-[110px] resize-y`}
             />
             {edit && (
@@ -319,7 +319,7 @@ export default function ProductForm({
                 disabled={pending}
                 className="rounded-xl bg-brand px-6 py-3 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
               >
-                {pending ? "Working…" : "Save & submit for review"}
+                {pending ? "Working…" : "Publish for review"}
               </button>
             )}
           </div>
@@ -346,19 +346,19 @@ export default function ProductForm({
           </div>
 
           <div className={card}>
-            <p className="font-bold">How publishing works</p>
-            <ol className="mt-4 space-y-2.5 text-sm text-ink/65">
+            <p className="font-bold">Publishing checklist</p>
+            <ul className="mt-4 space-y-2.5 text-sm text-ink/65">
               {[
-                "Saving creates a draft — nothing is public yet.",
-                "Submitting sends it to an admin as “pending review”.",
-                "An admin approves it to make it active on the storefront.",
-                "If it's rejected you'll see the reason here and can resubmit.",
+                "New listings are reviewed by an admin before they go live.",
+                "Add 3+ clear photos for faster approval.",
+                "Set stock accurately to avoid cancellations.",
+                "Daniliya's commission is deducted from your sale price.",
               ].map((t) => (
                 <li key={t} className="flex items-start gap-2">
                   <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" /> {t}
                 </li>
               ))}
-            </ol>
+            </ul>
           </div>
         </div>
       </form>
