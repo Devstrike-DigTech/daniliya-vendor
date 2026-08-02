@@ -46,6 +46,8 @@ export type Overview = {
   weeklyRevenue: { label: string; amount: string }[];
   /** Best-selling products by units over the last 30 days. */
   topSellers: { title: string; image: string | null; price: string; units: number }[];
+  /** Platform commission taken from this vendor over the last 30 days. */
+  commission30d: string;
 };
 
 /**
@@ -150,7 +152,7 @@ export type VendorReview = {
   body: string | null;
   status: string;
   authorName: string | null;
-  product: { title: string; slug: string } | null;
+  product: { title: string; slug: string; image: string | null } | null;
   responseBody: string | null;
   responseAt: string | null;
   createdAt: string;
@@ -159,6 +161,11 @@ export type VendorReview = {
 /** GET /me/payouts */
 export type Payouts = {
   walletBalance: string;
+  minPayout: string;
+  nextPayoutDate: string;
+  lifetimePaid: string;
+  payoutsToDate: number;
+  avgPayout: string;
   history: {
     batch: string;
     amount: string;

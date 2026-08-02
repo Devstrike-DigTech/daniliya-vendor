@@ -3,6 +3,7 @@ import Icon from "@/components/Icon";
 import { apiFetchSafe } from "@/lib/api";
 import type { Overview, VendorReview } from "@/lib/vendor";
 import ReviewCard from "./ReviewCard";
+import ReviewsDownload from "./ReviewsDownload";
 
 export const metadata: Metadata = { title: "Reviews" };
 
@@ -42,7 +43,7 @@ export default async function ReviewsPage() {
             Reply to shoppers and keep your rating high.
           </p>
         </div>
-        {/* "Download statement" is gone — there is no reviews export endpoint. */}
+        <ReviewsDownload reviews={list} />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.6fr]">

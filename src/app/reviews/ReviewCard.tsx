@@ -24,8 +24,17 @@ export default function ReviewCard({ review }: { review: VendorReview }) {
 
   return (
     <div className="rounded-2xl border border-ink/10 bg-white p-5">
-      {/* No product image — the API returns only a title and slug. */}
-      <p className="text-sm font-bold">{review.product?.title ?? "Product"}</p>
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-ink/5">
+          {review.product?.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={review.product.image} alt={review.product.title} className="h-full w-full object-cover" />
+          ) : (
+            <Icon name="package" size={16} className="text-ink/30" />
+          )}
+        </span>
+        <p className="text-sm font-bold">{review.product?.title ?? "Product"}</p>
+      </div>
       <div className="mt-3 flex items-center gap-2">
         <span className="text-lg font-bold">{review.rating.toFixed(1)}</span>
         <Stars n={review.rating} />
