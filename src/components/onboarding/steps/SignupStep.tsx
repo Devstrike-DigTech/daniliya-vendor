@@ -8,7 +8,7 @@ import { LANDING_URL } from "@/lib/dashboard";
 import PasswordField from "@/components/PasswordField";
 
 const input =
-  "w-full rounded-xl border border-ink/15 bg-white px-4 py-3 text-sm outline-none transition-colors placeholder:text-ink/35 focus:border-brand";
+  "w-full rounded-xl border border-ink/15 bg-white px-4 py-3 text-sm outline-none transition-colors placeholder:text-ink/35 focus:border-gold";
 const label = "mb-1.5 block text-sm font-bold";
 
 /** Mirrors the API's PASSWORD_RULE — fail here rather than round-trip for it. */
@@ -81,9 +81,9 @@ export default function SignupStep() {
 
   return (
     <AuthSplit>
-      <p className="text-2xl font-bold text-brand">Daniliya</p>
+      <p className="text-2xl font-bold text-gold">Daniliya</p>
       <h1 className="mt-5 text-[34px] font-bold leading-tight">
-        Create your Daniliya <span className="text-brand">account</span>
+        Create your Daniliya <span className="text-gold">account</span>
       </h1>
       <p className="mt-2 text-sm text-ink/55">
         Your journey on Daniliya starts here
@@ -164,14 +164,14 @@ export default function SignupStep() {
             type="checkbox"
             checked={agreed}
             onChange={(e) => setAgreed(e.target.checked)}
-            className="accent-brand"
+            className="accent-gold"
           />{" "}
           I agree to
           Daniliya&apos;s{" "}
           <a
             href={`${LANDING_URL}/terms`}
             target="_blank"
-            className="font-bold text-brand hover:underline"
+            className="font-bold text-gold hover:underline"
           >
             Terms
           </a>{" "}
@@ -179,7 +179,7 @@ export default function SignupStep() {
           <a
             href={`${LANDING_URL}/privacy`}
             target="_blank"
-            className="font-bold text-brand hover:underline"
+            className="font-bold text-gold hover:underline"
           >
             Privacy Policy
           </a>
@@ -195,14 +195,14 @@ export default function SignupStep() {
         )}
         <button
           disabled={busy}
-          className="w-full rounded-xl bg-brand py-3.5 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-xl bg-gold py-3.5 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {busy ? "Creating your account…" : "Sign up"}
         </button>
       </form>
       <p className="mt-6 text-sm text-ink/60">
         Already have an account?{" "}
-        <Link href="/login" className="font-bold text-brand hover:underline">
+        <Link href="/login" className="font-bold text-gold hover:underline">
           Log in
         </Link>
       </p>

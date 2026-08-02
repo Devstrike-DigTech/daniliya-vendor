@@ -65,7 +65,7 @@ export default function RoleStep() {
       <Dots className="-right-12 top-4" />
       <Dots className="-left-12 bottom-4" />
       <div className="mx-auto max-w-[760px] px-4 py-10 sm:px-6">
-        <p className="mt-8 text-center text-xl font-bold text-brand">Daniliya</p>
+        <p className="mt-8 text-center text-xl font-bold text-gold">Daniliya</p>
         <h1 className="mt-3 text-center text-[26px] font-bold">
           How would you use Daniliya
         </h1>
@@ -92,8 +92,8 @@ export default function RoleStep() {
                 tabIndex={active ? 0 : -1}
                 onClick={() => pick(r.key)}
                 onKeyDown={(e) => onKeyNav(e, i)}
-                className={`relative flex h-40 flex-col justify-end rounded-2xl p-6 text-left outline-none transition-all duration-300 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${
-                  r.dark ? "bg-coal text-white" : "bg-brand text-ink"
+                className={`relative flex h-40 flex-col justify-end rounded-2xl p-6 text-left text-white outline-none transition-all duration-300 focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 ${
+                  r.dark ? "bg-coal" : "bg-gold"
                 } ${
                   active
                     ? "scale-[1.02] shadow-xl"
@@ -104,7 +104,7 @@ export default function RoleStep() {
               >
                 <span
                   className={`absolute left-6 top-6 flex h-11 w-11 items-center justify-center rounded-xl ${
-                    r.dark ? "bg-brand text-ink" : "bg-ink text-brand"
+                    r.dark ? "bg-gold text-coal" : "bg-white/25 text-white"
                   }`}
                 >
                   <Icon name={r.icon} size={20} tint />
@@ -113,30 +113,16 @@ export default function RoleStep() {
                 {/* proper radio indicator */}
                 <span
                   className={`absolute right-6 top-6 flex h-5 w-5 items-center justify-center rounded-full border-2 transition-colors ${
-                    active
-                      ? r.dark
-                        ? "border-brand"
-                        : "border-ink"
-                      : r.dark
-                        ? "border-white/40"
-                        : "border-ink/40"
+                    active ? "border-gold" : "border-white/50"
                   }`}
                 >
-                  {active && (
-                    <span
-                      className={`h-2.5 w-2.5 rounded-full ${
-                        r.dark ? "bg-brand" : "bg-ink"
-                      }`}
-                    />
-                  )}
+                  {active && <span className="h-2.5 w-2.5 rounded-full bg-gold" />}
                 </span>
 
                 <p className="flex items-center gap-1 text-lg font-bold">
                   {r.title} <Icon name="chevron-right" size={16} />
                 </p>
-                <p className={`mt-1 text-sm ${r.dark ? "text-white/70" : "text-ink/70"}`}>
-                  {r.text}
-                </p>
+                <p className="mt-1 text-sm text-white/70">{r.text}</p>
               </button>
             );
           })}
@@ -151,7 +137,7 @@ export default function RoleStep() {
           disabled={pending}
           aria-disabled={pending}
           onClick={proceed}
-          className="mt-6 w-full rounded-xl bg-brand py-3.5 text-sm font-bold text-white transition-opacity enabled:hover:opacity-90 disabled:cursor-not-allowed disabled:bg-ink/15 disabled:text-ink/40"
+          className="mt-6 w-full rounded-xl bg-gold py-3.5 text-sm font-bold text-white transition-opacity enabled:hover:opacity-90 disabled:cursor-not-allowed disabled:bg-ink/15 disabled:text-ink/40"
         >
           {pending ? "Continuing…" : "Continue as Vendor"}
         </button>
@@ -171,7 +157,7 @@ export default function RoleStep() {
             aria-label={`Register as a ${roleTitle(confirming)}`}
             className="relative z-10 w-full max-w-md rounded-2xl bg-paper p-6 shadow-2xl"
           >
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand/15 text-brand">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gold/15 text-gold">
               <Icon name="package" size={20} tint />
             </span>
             <p className="mt-4 text-lg font-bold">
@@ -197,7 +183,7 @@ export default function RoleStep() {
                 onClick={() => {
                   window.location.href = EXTERNAL[confirming];
                 }}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-bold text-white transition-opacity hover:opacity-90"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gold py-3 text-sm font-bold text-white transition-opacity hover:opacity-90"
               >
                 Take me there <Icon name="chevron-right" size={15} />
               </button>
