@@ -7,6 +7,44 @@ export type PasswordState = { ok: boolean; message: string } | null;
 
 export type KycFormState = { ok: boolean; error?: string } | null;
 
+export type ProfileState = { ok: boolean; message: string } | null;
+
+/**
+ * PATCH /vendor/profile — updates the vendor's contact + business details.
+ * Email is intentionally not editable here (it's the login identity).
+ */
+export async function updateProfile(
+  _prev: ProfileState,
+  formData: FormData,
+): Promise<ProfileState> {
+  const str = (k: string) => String(formData.get(k) ?? "").trim();
+  // The design uses one "Full name" field; the API stores first/last separately.
+  const fullName = str("fullName");
+  if (!fullName) return { ok: false, message: "Your name can't be empty." };
+  const [firstName, ...rest] = fullName.split(/\s+/);
+  const lastName = rest.join(" ");
+
+  try {
+    await apiFetch("/vendor/profile", {
+      method: "PATCH",
+      body: JSON.stringify({
+        firstName,
+        lastName,
+        phone: str("phone"),
+        businessName: str("businessName"),
+        productCategory: str("productCategory"),
+        city: str("city"),
+        website: str("website"),
+        address: str("address"),
+      }),
+    });
+    revalidatePath("/profile");
+    return { ok: true, message: "Details saved." };
+  } catch (err) {
+    return { ok: false, message: err instanceof ApiError ? err.message : "Could not save your details." };
+  }
+}
+
 /**
  * Complete verification (or add a payout account) from Settings — the identity
  * fields ride only when present, so it doubles as "add another bank account".

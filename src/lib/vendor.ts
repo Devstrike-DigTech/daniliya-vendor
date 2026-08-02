@@ -19,6 +19,10 @@ export type Me = {
 /** GET /vendor/overview */
 export type Overview = {
   businessName: string | null;
+  productCategory: string | null;
+  city: string | null;
+  website: string | null;
+  address: string | null;
   isApproved: boolean;
   /** Platform take rate in basis points — 1000 = 10%. */
   takeRateBps: number;
