@@ -120,6 +120,7 @@ export type VendorOrder = {
   items: {
     title: string;
     slug: string;
+    image: string | null;
     quantity: number;
     unitPrice: string;
     lineTotal: string;
@@ -138,6 +139,8 @@ export type VendorOrderDetail = VendorOrder & {
   deliveryAddress: Record<string, string> | null;
   contact: { fullName: string | null; email: string | null; phone: string | null } | null;
   notes: string | null;
+  /** How the buyer paid — lets the vendor confirm the money cleared. */
+  payment: { method: string; status: string; reference: string | null } | null;
 };
 
 /** GET /vendor/reviews */
